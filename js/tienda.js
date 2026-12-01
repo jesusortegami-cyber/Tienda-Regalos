@@ -7,36 +7,38 @@ document.addEventListener('DOMContentLoaded', () => {
     let categoriaActual = 'Todas';
     let textoBusqueda = '';
 
-    // Formatear dinero en pesos colombianos (ej: $ 25.000)
     function formatearPrecio(valor) {
         return '$ ' + Number(valor).toLocaleString('es-CO');
     }
 
     // =========================================================
-    // VISOR DE IMAGEN EN GRANDE (LIGHTBOX)
+    // VISOR DE IMAGEN EN GRANDE (COMPATIBLE CON PC Y CELULAR)
     // =========================================================
     const modalVisor = document.createElement('div');
     modalVisor.id = 'visor-imagen-modal';
     modalVisor.style.cssText = `
         display: none;
         position: fixed;
-        inset: 0;
-        background: rgba(7, 19, 36, 0.88);
-        backdrop-filter: blur(4px);
-        z-index: 9999;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100dvh;
+        background: rgba(7, 19, 36, 0.92);
+        z-index: 99999;
         justify-content: center;
         align-items: center;
-        padding: 1.2rem;
+        padding: 1rem;
+        box-sizing: border-box;
     `;
 
     modalVisor.innerHTML = `
-        <div style="position: relative; max-width: 92vw; max-height: 92vh; background: #FFFFFF; border-radius: 18px; padding: 1rem; box-shadow: 0 20px 50px rgba(0,0,0,0.45); display: flex; flex-direction: column; align-items: center;">
-            <button id="cerrar-visor-img" title="Cerrar" style="position: absolute; top: -14px; right: -14px; width: 38px; height: 38px; border-radius: 50%; border: none; background: #132C52; color: #FFFFFF; font-size: 1.3rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">✕</button>
-            <img id="visor-img-grande" src="" alt="" style="max-width: 85vw; max-height: 74vh; width: auto; height: auto; object-fit: contain; border-radius: 12px;">
-            <div style="text-align: center; margin-top: 0.8rem;">
-                <span id="visor-img-cat" class="etiqueta-categoria" style="margin-bottom: 0.3rem;"></span>
-                <h3 id="visor-img-titulo" style="color: #0B192C; font-size: 1.15rem; margin: 0.2rem 0;"></h3>
-                <p id="visor-img-precio" style="color: #132C52; font-weight: 800; font-size: 1.2rem; margin: 0;"></p>
+        <div style="position: relative; width: 100%; max-width: 500px; max-height: 90dvh; background: #FFFFFF; border-radius: 16px; padding: 0.9rem; box-shadow: 0 20px 50px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; box-sizing: border-box;">
+            <button type="button" id="cerrar-visor-img" aria-label="Cerrar" style="position: absolute; top: -12px; right: -10px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #FFFFFF; background: #132C52; color: #FFFFFF; font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.35); z-index: 10;">✕</button>
+            <img id="visor-img-grande" src="" alt="" style="width: 100%; max-height: 65dvh; object-fit: contain; border-radius: 10px; display: block;">
+            <div style="text-align: center; margin-top: 0.7rem; width: 100%;">
+                <span id="visor-img-cat" class="etiqueta-categoria" style="margin-bottom: 0.25rem; display: inline-block;"></span>
+                <h3 id="visor-img-titulo" style="color: #0B192C; font-size: 1.05rem; margin: 0.2rem 0;"></h3>
+                <p id="visor-img-precio" style="color: #132C52; font-weight: 800; font-size: 1.15rem; margin: 0;"></p>
             </div>
         </div>
     `;
@@ -49,10 +51,12 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('visor-img-titulo').textContent = nombre;
         document.getElementById('visor-img-precio').textContent = formatearPrecio(precio);
         modalVisor.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
     }
 
     function cerrarVisorImagen() {
         modalVisor.style.display = 'none';
+        document.body.style.overflow = '';
     }
 
     document.getElementById('cerrar-visor-img').addEventListener('click', cerrarVisorImagen);
@@ -69,14 +73,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderizarCatalogo() {
         catalogo.innerHTML = '';
 
-        // Filtrar por categoría y por texto escrito en el buscador
         const filtrados = productosGlobales.filter(prod => {
             const coincideCategoria = (categoriaActual === 'Todas') || (prod.categoria === categoriaActual);
             const coincideNombre = prod.nombre.toLowerCase().includes(textoBusqueda.toLowerCase());
             return coincideCategoria && coincideNombre;
         });
 
-        // Si no hay productos aún o ningún producto coincide
         if (filtrados.length === 0) {
             catalogo.innerHTML = `
                 <div class="mensaje-vacio">
@@ -87,7 +89,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Crear la tarjeta HTML por cada producto
         filtrados.forEach(prod => {
             const tarjeta = document.createElement('article');
             tarjeta.className = 'tarjeta-producto';
@@ -95,9 +96,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const imagenSrc = prod.imagen || 'https://via.placeholder.com/300x200/D9E6F7/132C52?text=Sin+Imagen';
 
             tarjeta.innerHTML = `
-                <div style="position: relative; cursor: zoom-in;" class="contenedor-foto-producto" title="Haz clic para ver la foto completa">
-                    <img src="${imagenSrc}" alt="${prod.nombre}">
-                    <span style="position: absolute; bottom: 8px; right: 8px; background: rgba(19, 44, 82, 0.78); color: #fff; font-size: 0.72rem; padding: 0.25rem 0.55rem; border-radius: 12px;">🔍 Ampliar</span>
+                <div style="position: relative; cursor: zoom-in; -webkit-tap-highlight-color: transparent;" class="contenedor-foto-producto">
+                    <img src="${imagenSrc}" alt="${prod.nombre}" style="pointer-events: none;">
+                    <span style="position: absolute; bottom: 8px; right: 8px; background: rgba(19, 44, 82, 0.85); color: #fff; font-size: 0.72rem; padding: 0.25rem 0.55rem; border-radius: 12px; pointer-events: none;">🔍 Ver foto</span>
                 </div>
                 <div class="info-producto">
                     <div>
@@ -108,8 +109,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `;
 
-            // Abrir foto completa al hacer clic sobre la imagen
-            tarjeta.querySelector('.contenedor-foto-producto').addEventListener('click', () => {
+            const zonaFoto = tarjeta.querySelector('.contenedor-foto-producto');
+            zonaFoto.addEventListener('click', (e) => {
+                e.preventDefault();
                 abrirVisorImagen(imagenSrc, prod.nombre, prod.categoria, prod.precio);
             });
 
@@ -117,7 +119,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Eventos para los botones de categoría
     botonesFiltro.forEach(boton => {
         boton.addEventListener('click', () => {
             botonesFiltro.forEach(b => b.classList.remove('activo'));
@@ -128,20 +129,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Evento para el buscador en tiempo real
     inputBuscador.addEventListener('input', (e) => {
         textoBusqueda = e.target.value;
         renderizarCatalogo();
     });
 
-    // Mostrar mensaje inicial mientras conecta con la nube
     catalogo.innerHTML = `
         <div class="mensaje-vacio">
             <h3>⏳ Cargando catálogo...</h3>
         </div>
     `;
 
-    // Escuchar productos en tiempo real desde Firebase Firestore
     escucharProductos((productos) => {
         productosGlobales = productos;
         renderizarCatalogo();
