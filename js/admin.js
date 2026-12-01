@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =========================================================
-    // APARTADO 1: PRODUCTOS E INVENTARIO
+    // APARTADO 1: PRODUCTOS E INVENTARIO (CON STOCK)
     // =========================================================
     const formProducto = document.getElementById('form-producto');
     const tablaInventario = document.getElementById('tabla-inventario');
@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const nombre = document.getElementById('nombre-prod').value.trim();
         const categoria = document.getElementById('categoria-prod').value;
         const precio = Number(document.getElementById('precio-prod').value);
+        const stock = Number(document.getElementById('stock-prod').value);
         const archivo = document.getElementById('imagen-prod').files[0];
         const btnSubmit = formProducto.querySelector('button[type="submit"]');
 
@@ -69,11 +70,13 @@ document.addEventListener('DOMContentLoaded', () => {
             await agregarProductoDB({
                 nombre: nombre,
                 categoria: categoria,
-                precio: precio
+                precio: precio,
+                stock: stock
             }, archivo);
 
             formProducto.reset();
-            alert('✅ Producto guardado en la nube y visible en toda la tienda.');
+            document.getElementById('stock-prod').value = 1;
+            alert('✅ Producto guardado en la nube con su inventario.');
         } catch (error) {
             console.error('Error al guardar producto:', error);
             alert('❌ Ocurrió un error al guardar el producto. Revisa tu conexión o las reglas de Firestore.');
@@ -82,6 +85,19 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSubmit.textContent = 'Guardar Producto';
         }
     });
+
+    // Ajustar stock manualmente (+1 / -1) directamente en Firestore
+    window.cambiarStock = async function(id, nuevoStock) {
+        if (nuevoStock < 0) return;
+        try {
+            await db.collection('productos').doc(id).update({
+                stock: nuevoStock
+            });
+        } catch (error) {
+            console.error('Error al actualizar stock:', error);
+            alert('❌ No se pudo actualizar la cantidad.');
+        }
+    };
 
     window.eliminarProducto = async function(id) {
         if (confirm('¿Eliminar este producto del inventario?')) {
@@ -106,17 +122,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
         tablaInventario.innerHTML = '';
         if (filtrados.length === 0) {
-            tablaInventario.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#6C757D;">No hay productos que coincidan.</td></tr>';
+            tablaInventario.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#6C757D;">No hay productos que coincidan.</td></tr>';
             return;
         }
 
         filtrados.forEach(prod => {
+            const stockActual = Number(prod.stock) || 0;
+            const colorStock = stockActual === 0 
+                ? 'background:#FEE2E2; color:#B91C1C;' 
+                : (stockActual <= 3 ? 'background:#FEF3C7; color:#B45309;' : 'background:#D9F2EE; color:#1D6F65;');
+
             tablaInventario.innerHTML += `
                 <tr>
                     <td><img src="${prod.imagen}" alt="${prod.nombre}" style="width:48px; height:48px; object-fit:cover; border-radius:8px;"></td>
                     <td><strong>${prod.nombre}</strong></td>
-                    <td><span class="tag-cat" style="position:static;">${prod.categoria}</span></td>
+                    <td><span class="etiqueta-categoria">${prod.categoria}</span></td>
                     <td>${formatearPrecio(prod.precio)}</td>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:0.4rem;">
+                            <button type="button" onclick="cambiarStock('${prod.id}', ${stockActual - 1})" style="width:24px; height:24px; border:none; border-radius:6px; background:#E6EEF8; color:#132C52; font-weight:bold; cursor:pointer;">-</button>
+                            <span style="padding:0.2rem 0.6rem; border-radius:8px; font-weight:bold; font-size:0.85rem; ${colorStock}">
+                                ${stockActual} und.
+                            </span>
+                            <button type="button" onclick="cambiarStock('${prod.id}', ${stockActual + 1})" style="width:24px; height:24px; border:none; border-radius:6px; background:#E6EEF8; color:#132C52; font-weight:bold; cursor:pointer;">+</button>
+                        </div>
+                    </td>
                     <td><button class="btn-eliminar" onclick="eliminarProducto('${prod.id}')">Eliminar</button></td>
                 </tr>
             `;
@@ -127,7 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
     filtroCatInventario.addEventListener('change', renderizarInventario);
 
     // =========================================================
-    // APARTADO 2: VENTAS CON FILTRO Y PRECIO PERSONALIZADO
+    // APARTADO 2: VENTAS CON DESCUENTO AUTOMÁTICO DE STOCK
     // =========================================================
     const filtroNombreVenta = document.getElementById('filtro-nombre-venta');
     const filtroCatVenta = document.getElementById('filtro-cat-venta');
@@ -144,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const filtroTextoHistorial = document.getElementById('filtro-texto-historial');
     const btnLimpiarFiltrosVentas = document.getElementById('btn-limpiar-filtros-ventas');
 
-    // Filtra los productos disponibles dentro del <select> de ventas
+    // Filtra los productos disponibles dentro del <select> de ventas mostrando su stock
     function actualizarSelectorVentas() {
         const texto = filtroNombreVenta.value.toLowerCase();
         const cat = filtroCatVenta.value;
@@ -165,17 +195,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         filtrados.forEach(prod => {
+            const stockActual = Number(prod.stock) || 0;
             const option = document.createElement('option');
             option.value = prod.id;
-            option.textContent = `${prod.nombre} (${prod.categoria}) - Normal: ${formatearPrecio(prod.precio)}`;
+            option.textContent = `${prod.nombre} (${prod.categoria}) | Disp: ${stockActual} und. - ${formatearPrecio(prod.precio)}`;
             option.setAttribute('data-precio', prod.precio);
+            option.setAttribute('data-stock', stockActual);
             selectProductoVenta.appendChild(option);
         });
 
         cargarPrecioDelProductoSeleccionado();
     }
 
-    // Rellena automáticamente el campo de precio editable cuando cambias de producto
     function cargarPrecioDelProductoSeleccionado() {
         const opcionSeleccionada = selectProductoVenta.options[selectProductoVenta.selectedIndex];
         if (opcionSeleccionada && opcionSeleccionada.getAttribute('data-precio')) {
@@ -198,7 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
     inputCantidadVenta.addEventListener('input', calcularSubtotalPrevio);
     inputPrecioPersonalizado.addEventListener('input', calcularSubtotalPrevio);
 
-    // Guardar venta con el precio personalizado en Firebase
+    // Guardar venta y descontar stock automáticamente en Firebase
     formVenta.addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -212,14 +243,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const prod = productosGlobales.find(p => p.id === idProducto);
         if (!prod) return;
 
+        const stockActual = Number(prod.stock) || 0;
+
+        // Validar que haya suficientes unidades disponibles
+        if (stockActual <= 0) {
+            return alert(`⚠️ "${prod.nombre}" está agotado (0 unidades en inventario). Súmale unidades primero en la pestaña Productos e Inventario.`);
+        }
+
+        if (cantidad > stockActual) {
+            return alert(`⚠️ No hay suficiente inventario. Solo quedan ${stockActual} unidad(es) de "${prod.nombre}".`);
+        }
+
         const subtotal = cantidad * precioVendido;
+        const nuevoStock = stockActual - cantidad;
 
         try {
             btnSubmitVenta.disabled = true;
             btnSubmitVenta.textContent = '⏳ Guardando venta...';
 
+            // 1. Registrar la venta en la colección 'ventas'
             await agregarVentaDB({
                 fecha: obtenerFechaHoy(),
+                productoId: prod.id,
                 nombreProducto: prod.nombre,
                 categoria: prod.categoria,
                 cantidad: cantidad,
@@ -228,9 +273,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 subtotal: subtotal
             });
 
+            // 2. Descontar automáticamente la cantidad vendida en 'productos'
+            await db.collection('productos').doc(prod.id).update({
+                stock: nuevoStock
+            });
+
             inputCantidadVenta.value = 1;
-            cargarPrecioDelProductoSeleccionado();
-            alert(`💰 Venta registrada por ${formatearPrecio(subtotal)}`);
+            alert(`💰 Venta registrada por ${formatearPrecio(subtotal)}.\n📦 Inventario actualizado: quedan ${nuevoStock} und. de "${prod.nombre}".`);
         } catch (error) {
             console.error('Error al guardar venta:', error);
             alert('❌ Ocurrió un error al guardar la venta.');
@@ -270,7 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ventasFiltradas.forEach(v => {
             const huboRebaja = v.precioOriginal && v.precioVendido < v.precioOriginal;
             const etiquetaRebaja = huboRebaja 
-                ? `<br><span style="font-size:0.75rem; color:#E05770;">(Antes: ${formatearPrecio(v.precioOriginal)})</span>` 
+                ? `<br><span style="font-size:0.75rem; color:#B91C1C;">(Antes: ${formatearPrecio(v.precioOriginal)})</span>` 
                 : '';
 
             tablaVentasHistorial.innerHTML += `
@@ -279,7 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td><strong>${v.nombreProducto}</strong></td>
                     <td>${v.cantidad}</td>
                     <td>${formatearPrecio(v.precioVendido)}${etiquetaRebaja}</td>
-                    <td><strong style="color:var(--menta-texto);">${formatearPrecio(v.subtotal)}</strong></td>
+                    <td><strong style="color:#1D6F65;">${formatearPrecio(v.subtotal)}</strong></td>
                 </tr>
             `;
         });

@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Administrador - Dulce Detalle</title>
+    <title>Panel Administrador - Sentidos Tienda de Regalos</title>
     <link rel="stylesheet" href="estilos.css/estilos.css">
 </head>
 <body>
 
     <header>
-        <h1>🎀 Panel Administrador</h1>
+        <h1><img src="img/logo.png" alt="Logo Sentidos" class="logo-header"> Panel Administrador - Sentidos</h1>
         <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
             <a href="tienda.html" class="btn-nav">🛍️ Ver Tienda</a>
             <button id="btn-cerrar-sesion" class="btn-nav">🚪 Cerrar Sesión</button>
@@ -52,9 +52,16 @@
                             </select>
                         </div>
 
-                        <div class="grupo-input">
-                            <label for="precio-prod">Precio de Catálogo ($):</label>
-                            <input type="number" id="precio-prod" min="100" step="100" placeholder="Ej: 35000" required>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;">
+                            <div class="grupo-input">
+                                <label for="precio-prod">Precio Catálogo ($):</label>
+                                <input type="number" id="precio-prod" min="100" step="100" placeholder="Ej: 35000" required>
+                            </div>
+
+                            <div class="grupo-input">
+                                <label for="stock-prod">Cantidad (Stock):</label>
+                                <input type="number" id="stock-prod" min="0" value="1" placeholder="Ej: 10" required>
+                            </div>
                         </div>
 
                         <div class="grupo-input">
@@ -92,6 +99,7 @@
                                     <th>Producto</th>
                                     <th>Categoría</th>
                                     <th>Precio</th>
+                                    <th>Stock</th>
                                     <th>Acción</th>
                                 </tr>
                             </thead>
@@ -124,6 +132,7 @@
                                 <option value="Juguetes">Juguetes</option>
                                 <option value="Bolsas de regalo">Bolsas de regalo</option>
                                 <option value="Papelería">Papelería</option>
+                                <option value="Peluches">Peluches</option>
                                 <option value="Otros">Otros</option>
                             </select>
                         </div>
@@ -146,7 +155,7 @@
                                 <input type="number" id="precio-personalizado-venta" min="0" step="100" required>
                             </div>
                         </div>
-                        <p style="font-size: 0.8rem; color: var(--texto-gris); margin-top: -0.5rem; margin-bottom: 1rem;">
+                        <p style="font-size: 0.8rem; color: var(--texto-suave); margin-top: -0.5rem; margin-bottom: 1rem;">
                             💡 Se llena automático con el precio normal, pero puedes editarlo si hiciste rebaja.
                         </p>
 
@@ -170,7 +179,7 @@
                         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                             <input type="date" id="filtro-fecha-historial" class="input-filtro-admin" title="Filtrar por fecha">
                             <input type="text" id="filtro-texto-historial" placeholder="🔍 Buscar venta..." class="input-filtro-admin">
-                            <button type="button" id="btn-limpiar-filtros-ventas" class="btn-nav" style="background: var(--lavanda); font-size: 0.8rem; padding: 0.4rem 0.8rem;">Ver Todas</button>
+                            <button type="button" id="btn-limpiar-filtros-ventas" class="btn-nav" style="background: var(--azul-suave); font-size: 0.8rem; padding: 0.4rem 0.8rem;">Ver Todas</button>
                         </div>
                     </div>
 
@@ -194,8 +203,7 @@
 
     </main>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
     <script src="js/datos.js"></script>
     <script src="js/admin.js"></script>
